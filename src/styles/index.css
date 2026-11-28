@@ -4,7 +4,7 @@
 @import '@fontsource-variable/geist-mono';
 
 :root {
-  --bg: #04070b;
+  --bg: #05060f;
   --bg-2: #070c13;
   --ink: #eaf2f6;
   --ink-2: #9fb1bd;
@@ -110,46 +110,61 @@ p {
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  background:
-    radial-gradient(120% 80% at 50% -10%, #0c1a26 0%, transparent 60%),
-    linear-gradient(180deg, #05090f 0%, #04070b 45%, #020406 100%);
+  /* first paint, before the lava fades in */
+  background: linear-gradient(160deg, #070b22 0%, #0a0820 55%, #04040c 100%);
 }
-.bg-orb {
+.bg-lava {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+}
+
+/* Fallback when WebGL is unavailable: blurred blobs that blend where they overlap. */
+.bg-blob {
   position: absolute;
   border-radius: 50%;
-  filter: blur(90px);
-  opacity: 0.5;
+  filter: blur(80px);
+  mix-blend-mode: screen;
+  opacity: 0;
   will-change: transform;
 }
-.bg-orb.a {
-  width: 52vw;
-  height: 52vw;
-  left: -14vw;
-  top: -18vw;
-  background: radial-gradient(circle, rgba(57, 179, 208, 0.42), transparent 65%);
+.bg-blob.b1 {
+  width: 60vmax;
+  height: 44vmax;
+  left: -16vmax;
+  top: -14vmax;
+  background: radial-gradient(closest-side, rgba(38, 86, 230, 0.55), transparent);
 }
-.bg-orb.b {
-  width: 44vw;
-  height: 44vw;
-  right: -12vw;
-  top: 22vh;
-  background: radial-gradient(circle, rgba(64, 96, 190, 0.3), transparent 65%);
+.bg-blob.b2 {
+  width: 52vmax;
+  height: 40vmax;
+  right: -14vmax;
+  top: 8vh;
+  background: radial-gradient(closest-side, rgba(118, 52, 214, 0.5), transparent);
 }
-.bg-orb.c {
-  width: 60vw;
-  height: 60vw;
-  left: 20vw;
-  bottom: -40vw;
-  background: radial-gradient(circle, rgba(232, 204, 146, 0.12), transparent 60%);
+.bg-blob.b3 {
+  width: 46vmax;
+  height: 36vmax;
+  left: 18vw;
+  top: 38vh;
+  background: radial-gradient(closest-side, rgba(70, 40, 190, 0.45), transparent);
 }
-.bg-waves {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 200%;
-  height: 46vh;
-  opacity: 0.5;
-  will-change: transform;
+.bg-blob.b4 {
+  width: 40vmax;
+  height: 30vmax;
+  left: -8vmax;
+  bottom: -12vmax;
+  background: radial-gradient(closest-side, rgba(30, 64, 180, 0.4), transparent);
+}
+.bg-blob.b5 {
+  width: 30vmax;
+  height: 24vmax;
+  right: 6vw;
+  bottom: 4vh;
+  background: radial-gradient(closest-side, rgba(170, 90, 240, 0.32), transparent);
 }
 .bg-grain {
   position: absolute;
@@ -160,7 +175,7 @@ p {
 .bg-vignette {
   position: absolute;
   inset: 0;
-  background: radial-gradient(100% 70% at 50% 40%, transparent 40%, rgba(0, 0, 0, 0.55) 100%);
+  background: radial-gradient(110% 80% at 50% 38%, transparent 45%, rgba(2, 2, 10, 0.6) 100%);
 }
 
 .app {
