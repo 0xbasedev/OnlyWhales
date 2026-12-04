@@ -6,10 +6,249 @@
     <meta name="theme-color" content="#070b22" />
     <meta name="description" content="Every whale needs a pool to splash in." />
     <link rel="icon" href="/favicon.svg" />
+    <link rel="preload" href="/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/instrument-serif-400-italic.woff2" as="font" type="font/woff2" crossorigin />
     <title>OnlyWhales</title>
+    <!--
+      Loading screen: the pool fills up. It lives in the HTML so it paints before any script
+      has downloaded. Water rises from the bottom (that rise is the progress); letters under the
+      waterline turn aqua and waver. src/lib/splash.ts takes over once the app is ready, floods
+      the screen and dissolves into the lava background. Transform and opacity only.
+    -->
+    <style>
+      @font-face {
+        font-family: 'OW Serif';
+        src: url('/fonts/instrument-serif-400.woff2') format('woff2');
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'OW Serif';
+        src: url('/fonts/instrument-serif-400-italic.woff2') format('woff2');
+        font-weight: 400;
+        font-style: italic;
+        font-display: swap;
+      }
+      html,
+      body {
+        margin: 0;
+        background: #05060f;
+      }
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        overflow: hidden;
+        background:
+          radial-gradient(90% 60% at 50% 35%, #0e1440 0%, transparent 70%),
+          linear-gradient(160deg, #070b22 0%, #0a0820 55%, #04040c 100%);
+      }
+      .sp-layer {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding-bottom: 12vh;
+        box-sizing: border-box;
+      }
+      .sp-mark {
+        font-family: 'OW Serif', 'Iowan Old Style', Georgia, serif;
+        font-size: clamp(44px, min(11vw, 17vh), 156px);
+        line-height: 1;
+        letter-spacing: -0.03em;
+        white-space: nowrap;
+      }
+      .sp-mark i {
+        font-style: italic;
+        padding-right: 0.04em;
+      }
+      /* pinned under the resting waterline on every screen, so it always reads as submerged */
+      .sp-cap {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 66vh;
+        text-align: center;
+        font: 11px/1 ui-monospace, 'SF Mono', Menlo, monospace;
+        letter-spacing: 0.34em;
+        text-transform: uppercase;
+      }
+      .sp-dry {
+        color: #eaf2f6;
+        animation: sp-in 1.2s cubic-bezier(0.22, 0.61, 0.36, 1) 0.1s both;
+      }
+      .sp-dry .sp-mark i {
+        color: #c9f3fb;
+      }
+      .sp-dry .sp-cap {
+        color: rgba(234, 242, 246, 0.5);
+      }
+
+      /* the water: a full-screen sheet pushed down, rising to rest below the word */
+      .sp-water {
+        position: absolute;
+        inset: 0;
+        transform: translateY(100vh);
+        animation: sp-fill 2.6s cubic-bezier(0.33, 0.7, 0.2, 1) 0.2s both;
+        will-change: transform;
+      }
+      .sp-body {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        background: linear-gradient(180deg, #2442b8 0%, #3a2496 22%, #1d1260 55%, #08071c 100%);
+      }
+      /* the submerged copy, held still on screen by moving opposite to the water */
+      .sp-wet {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform: translateY(-100vh);
+        animation: sp-fill-inv 2.6s cubic-bezier(0.33, 0.7, 0.2, 1) 0.2s both;
+        will-change: transform;
+      }
+      .sp-wobble {
+        animation: sp-wobble 4.6s ease-in-out infinite;
+      }
+      .sp-wet .sp-mark {
+        color: #a9ecfb;
+        text-shadow: 0 0 28px rgba(143, 227, 245, 0.45);
+      }
+      .sp-wet .sp-cap {
+        color: rgba(169, 236, 251, 0.75);
+      }
+      .sp-wet .sp-layer {
+        animation: sp-in 1.2s cubic-bezier(0.22, 0.61, 0.36, 1) 0.1s both;
+      }
+      /* slow light under the surface */
+      .sp-light {
+        position: absolute;
+        left: -20vw;
+        top: -10vh;
+        width: 140vw;
+        height: 60vh;
+        background:
+          radial-gradient(40% 50% at 30% 30%, rgba(143, 227, 245, 0.22), transparent 70%),
+          radial-gradient(35% 45% at 72% 40%, rgba(170, 110, 250, 0.2), transparent 70%);
+        animation: sp-drift-light 9s ease-in-out infinite alternate;
+      }
+      .sp-wave {
+        position: absolute;
+        left: 0;
+        width: 200vw;
+        height: 36px;
+        animation: sp-drift 8s linear infinite;
+        will-change: transform;
+      }
+      .sp-wave.front {
+        top: -35px;
+      }
+      .sp-wave.back {
+        top: -30px;
+        opacity: 0.5;
+        animation-duration: 13s;
+        animation-direction: reverse;
+      }
+      @keyframes sp-in {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes sp-fill {
+        from {
+          transform: translateY(100vh);
+        }
+        to {
+          transform: translateY(52vh);
+        }
+      }
+      @keyframes sp-fill-inv {
+        from {
+          transform: translateY(-100vh);
+        }
+        to {
+          transform: translateY(-52vh);
+        }
+      }
+      @keyframes sp-drift {
+        to {
+          transform: translateX(-100vw);
+        }
+      }
+      @keyframes sp-wobble {
+        0%,
+        100% {
+          transform: translateX(-3px) skewX(-1.2deg);
+        }
+        50% {
+          transform: translateX(3px) skewX(1.2deg);
+        }
+      }
+      @keyframes sp-drift-light {
+        to {
+          transform: translate3d(12vw, 4vh, 0);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash *,
+        #splash *::before {
+          animation: none !important;
+        }
+        .sp-water {
+          transform: translateY(52vh);
+        }
+        .sp-wet {
+          transform: translateY(-52vh);
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="splash" aria-hidden="true">
+      <div class="sp-layer sp-dry">
+        <div class="sp-mark">Only<i>Whales</i></div>
+        <div class="sp-cap">Filling the pool</div>
+      </div>
+      <div class="sp-water">
+        <svg class="sp-wave back" viewBox="0 0 1200 36" preserveAspectRatio="none">
+          <path d="M0 18 Q75 4 150 18 T300 18 T450 18 T600 18 T750 18 T900 18 T1050 18 T1200 18 V36 H0Z" fill="#6a3fd0" />
+        </svg>
+        <svg class="sp-wave front" viewBox="0 0 1200 36" preserveAspectRatio="none">
+          <path d="M0 20 Q75 8 150 20 T300 20 T450 20 T600 20 T750 20 T900 20 T1050 20 T1200 20 V36 H0Z" fill="#2442b8" fill-opacity="0.7" />
+          <path d="M0 20 Q75 8 150 20 T300 20 T450 20 T600 20 T750 20 T900 20 T1050 20 T1200 20" fill="none" stroke="#cfe9ff" stroke-opacity="0.45" stroke-width="1.2" vector-effect="non-scaling-stroke" />
+        </svg>
+        <div class="sp-body">
+          <div class="sp-light"></div>
+          <div class="sp-wet">
+            <div class="sp-wobble">
+              <div class="sp-layer">
+                <div class="sp-mark">Only<i>Whales</i></div>
+                <div class="sp-cap">Filling the pool</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      // If the app never starts (a script failed to load), do not leave people staring at water.
+      setTimeout(function () {
+        var s = document.getElementById('splash')
+        if (s) s.remove()
+      }, 15000)
+    </script>
   </body>
 </html>

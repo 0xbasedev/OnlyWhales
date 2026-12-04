@@ -4,6 +4,7 @@ import { useBranding } from '../hooks/useBranding'
 import type { VaultState } from '../hooks/useVault'
 import { fmtUsd, toNumber } from '../lib/format'
 import { gsap, reducedMotion, useGSAP } from '../lib/motion'
+import { splashDone } from '../lib/splash'
 import { ConnectButton } from './ConnectButton'
 import { Glide } from './Bits'
 
@@ -30,12 +31,21 @@ export function Hero({ vault }: { vault: VaultState }) {
   useGSAP(
     () => {
       if (reducedMotion()) return
-      const tl = gsap.timeline({ defaults: { ease: 'power3.out' }, delay: 0.25 })
-      tl.from('.eyebrow', { opacity: 0, y: 14, duration: 1.6 })
-        .from('.hero h1 .w', { opacity: 0, y: 46, duration: 2.2, stagger: 0.16 }, '-=1.1')
-        .from('.hero-sub', { opacity: 0, y: 18, duration: 1.8 }, '-=1.5')
-        .from('.hero-cta > *', { opacity: 0, y: 14, duration: 1.6, stagger: 0.18, clearProps: 'transform' }, '-=1.3')
-        .from('.ledger', { opacity: 0, y: 26, duration: 2 }, '-=1.2')
+      // Held until the loading screen starts to dissolve, then everything surfaces together and
+      // is readable within half a second; the motion keeps easing after that.
+      const tl = gsap.timeline({ paused: true, defaults: { ease: 'power2.out' } })
+      tl.from('.eyebrow', { opacity: 0, y: 10, duration: 1.1 }, 0)
+        .from('.hero h1 .w', { opacity: 0, y: 26, duration: 1.4, stagger: 0.05 }, 0.05)
+        .from('.hero-sub', { opacity: 0, y: 14, duration: 1.3 }, 0.25)
+        .from('.hero-cta > *', { opacity: 0, y: 12, duration: 1.2, stagger: 0.08, clearProps: 'transform' }, 0.35)
+        .from('.ledger', { opacity: 0, y: 18, duration: 1.4 }, 0.45)
+      let alive = true
+      void splashDone.then(() => {
+        if (alive) tl.play()
+      })
+      return () => {
+        alive = false
+      }
     },
     { scope: ref, dependencies: [t('hero.tagline')] },
   )

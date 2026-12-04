@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createLava } from '../lib/lava'
 import { gsap, reducedMotion, useGSAP } from '../lib/motion'
+import { markLavaReady } from '../lib/splash'
 
 /** Frames per second for the shader. The motion is slow enough that 30 looks the same as 60. */
 const FPS = 30
@@ -41,6 +42,7 @@ export function Background() {
     const state = { time: 120 + Math.random() * 600, scroll: window.scrollY / window.innerHeight }
     const still = reducedMotion()
     lava.render(state.time, state.scroll)
+    markLavaReady()
     gsap.fromTo(canvas, { opacity: 0 }, { opacity: 1, duration: 2.6, ease: 'power2.out' })
 
     const onResize = () => {
@@ -82,6 +84,7 @@ export function Background() {
   useGSAP(
     () => {
       if (mode !== 'css') return
+      markLavaReady()
       const blobs = gsap.utils.toArray<HTMLElement>('.bg-blob')
       gsap.fromTo(blobs, { opacity: 0 }, { opacity: 1, duration: 2.6, stagger: 0.3, ease: 'power2.out' })
       if (reducedMotion()) return
